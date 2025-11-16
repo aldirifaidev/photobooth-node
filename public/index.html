@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8" />
+        <title>Studio Warna Collage Tool</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+        <!-- Bootstrap 5 -->
+        <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+            rel="stylesheet"
+        />
+
+        <!-- InteractJS (drag + resize sticker) -->
+        <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+
+        <style>
+            :root {
+                --bg-body: #f5f5f5;
+                --bg-card: #ffffff;
+                --text-main: #212529;
+                --text-muted: #6c757d;
+                --border-color: #dee2e6;
+            }
+
+            body.dark-mode {
+                --bg-body: #111827;
+                --bg-card: #1f2937;
+                --text-main: #e5e7eb;
+                --text-muted: #9ca3af;
+                --border-color: #374151;
+            }
+
+            body {
+                background: var(--bg-body);
+                color: var(--text-main);
+            }
+
+            .card {
+                background-color: var(--bg-card);
+                border-color: var(--border-color);
+            }
+
+            .step-title {
+                font-size: 0.85rem;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: #888;
+                font-weight: 600;
+            }
+
+            body.dark-mode .step-title {
+                color: #9ca3af;
+            }
+
+            .thumb {
+                position: relative;
+                cursor: pointer;
+                border-radius: 0.5rem;
+                overflow: hidden;
+                border: 2px solid transparent;
+                transition: 0.15s;
+                background: #111;
+            }
+
+            .thumb img {
+                width: 100%;
+                height: 140px;
+                object-fit: cover;
+                display: block;
+            }
+
+            .thumb.selected {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.35);
+            }
+
+            .thumb-preview {
+                position: relative;
+                border-radius: 0.5rem;
+                overflow: hidden;
+                border: 2px solid #444;
+                background: #000;
+            }
+
+            .thumb-preview img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            .preview-wrapper {
+                border-radius: 0.75rem;
+                border: 1px dashed var(--border-color);
+                padding: 0.5rem;
+                min-height: 220px;
+                background: #111;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .filter-pill {
+                cursor: pointer;
+                border-radius: 0.5rem;
+                border: 1px solid var(--border-color);
+                padding: 4px;
+                background: #fff;
+            }
+
+            body.dark-mode .filter-pill {
+                background: #111827;
+            }
+
+            .filter-pill img {
+                width: 64px;
+                height: 48px;
+                object-fit: cover;
+                border-radius: 0.35rem;
+                display: block;
+            }
+
+            .filter-pill span {
+                font-size: 0.7rem;
+                display: block;
+                margin-top: 2px;
+                text-align: center;
+            }
+
+            .filter-pill.active {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.4);
+            }
+
+            /* Wizard */
+            .step-panel {
+                display: none;
+            }
+
+            .step-panel.active {
+                display: block;
+            }
+
+            .step-badge {
+                width: 26px;
+                height: 26px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.8rem;
+                margin-right: 0.4rem;
+            }
+
+            .step-item {
+                cursor: default;
+            }
+
+            .step-item.active .step-badge {
+                background-color: #0d6efd;
+                color: #fff;
+            }
+
+            .step-item.completed .step-badge {
+                background-color: #198754;
+                color: #fff;
+            }
+
+            .step-item:not(.active):not(.completed) .step-badge {
+                background-color: #e9ecef;
+                color: #6c757d;
+            }
+
+            body.dark-mode .step-item:not(.active):not(.completed) .step-badge {
+                background-color: #4b5563;
+                color: #9ca3af;
+            }
+
+            body.dark-mode .nav-link {
+                color: var(--text-muted);
+            }
+
+            body.dark-mode .nav-link.active {
+                color: #fff;
+            }
+
+            /* Loader overlay  */
+            #globalLoader {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.35);
+                z-index: 9999;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .sk-chase {
+                width: 40px;
+                height: 40px;
+                position: relative;
+                animation: sk-chase 2.5s infinite linear both;
+            }
+            .sk-chase-dot {
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                left: 0;
+                top: 0;
+                animation: sk-chase-dot 2s infinite ease-in-out both;
+            }
+            .sk-chase-dot:before {
+                content: "";
+                display: block;
+                width: 25%;
+                height: 25%;
+                background-color: #0d6efd;
+                border-radius: 100%;
+                animation: sk-chase-dot-before 2s infinite ease-in-out both;
+            }
+            .sk-chase-dot:nth-child(1) {
+                animation-delay: -1.1s;
+            }
+            .sk-chase-dot:nth-child(2) {
+                animation-delay: -1s;
+            }
+            .sk-chase-dot:nth-child(3) {
+                animation-delay: -0.9s;
+            }
+            .sk-chase-dot:nth-child(4) {
+                animation-delay: -0.8s;
+            }
+            .sk-chase-dot:nth-child(5) {
+                animation-delay: -0.7s;
+            }
+            .sk-chase-dot:nth-child(6) {
+                animation-delay: -0.6s;
+            }
+            @keyframes sk-chase {
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+            @keyframes sk-chase-dot {
+                80%,
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+            @keyframes sk-chase-dot-before {
+                50% {
+                    transform: scale(0.4);
+                }
+                100%,
+                0% {
+                    transform: scale(1);
+                }
+            }
+
+            /* Sticker list */
+            .sticker-item {
+                border-radius: 0.5rem;
+                border: 1px solid var(--border-color);
+                padding: 4px;
+                cursor: pointer;
+                background: #fff;
+                display: inline-flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-width: 76px;
+            }
+
+            body.dark-mode .sticker-item {
+                background: #111827;
+            }
+
+            .sticker-item img {
+                max-width: 48px;
+                max-height: 48px;
+                object-fit: contain;
+                display: block;
+            }
+
+            .sticker-item span {
+                font-size: 0.68rem;
+                text-align: center;
+                margin-top: 2px;
+                line-height: 1.1;
+            }
+
+            .sticker-item.active {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.4);
+            }
+
+            /* Sticker instance di atas canvas */
+            #stickerLayer {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+            }
+
+            .sticker-instance {
+                position: absolute;
+                cursor: move;
+                pointer-events: auto;
+                user-select: none;
+                touch-action: none;
+            }
+
+            .sticker-instance img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                pointer-events: none;
+            }
+
+            .sticker-resize-handle {
+                width: 14px;
+                height: 14px;
+                background: #0d6efd;
+                border-radius: 50%;
+                position: absolute;
+                bottom: -7px;
+                right: -7px;
+                cursor: se-resize;
+            }
+
+            .sticker-remove {
+                position: absolute;
+                top: -10px;
+                right: -10px;
+                background: #dc3545;
+                color: #fff;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                font-size: 12px;
+                text-align: center;
+                line-height: 20px;
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Loader overlay -->
+        <div id="globalLoader">
+            <div class="sk-chase">
+                <div class="sk-chase-dot"></div>
+                <div class="sk-chase-dot"></div>
+                <div class="sk-chase-dot"></div>
+                <div class="sk-chase-dot"></div>
+                <div class="sk-chase-dot"></div>
+                <div class="sk-chase-dot"></div>
+            </div>
+        </div>
+
+        <div class="container py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h4 mb-0">Studio Warna – Collage Builder</h1>
+                <button
+                    id="darkModeToggle"
+                    class="btn btn-outline-secondary btn-sm"
+                >
+                    🌙 Dark mode
+                </button>
+            </div>
+
+            <div class="row g-4">
+                <!-- Left: wizard steps -->
+                <div class="col-lg-8">
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body">
+                            <!-- STEP INDICATOR -->
+                            <div class="mb-3">
+                                <ul
+                                    id="stepIndicator"
+                                    class="nav nav-pills nav-justified small"
+                                >
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="0"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">0</span>
+                                            Token
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="1"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">1</span>
+                                            Foto
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="2"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">2</span>
+                                            Filter
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="3"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">3</span>
+                                            Layout
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="4"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">4</span>
+                                            Background
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="5"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">5</span>
+                                            Sticker
+                                        </span>
+                                    </li>
+                                    <li
+                                        class="nav-item step-item"
+                                        data-step-index="6"
+                                    >
+                                        <span class="nav-link py-2">
+                                            <span class="step-badge">6</span>
+                                            Simpan
+                                        </span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <hr />
+
+                            <!-- STEP PANELS -->
+
+                            <!-- STEP 0: Token -->
+                            <div class="step-panel active" data-step="0">
+                                <div class="step-title mb-2">
+                                    Step 0 – Input Token
+                                </div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6 col-md-5">
+                                        <label class="form-label small"
+                                            >Token (6 karakter)</label
+                                        >
+                                        <input
+                                            id="tokenInput"
+                                            class="form-control form-control-sm"
+                                            maxlength="6"
+                                            placeholder="ABC123"
+                                            style="text-transform: uppercase"
+                                        />
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <button
+                                            id="btnFetch"
+                                            class="btn btn-sm btn-primary w-100"
+                                        >
+                                            Ambil Foto
+                                        </button>
+                                    </div>
+                                </div>
+                                <div
+                                    id="tokenStatus"
+                                    class="small text-muted mt-1"
+                                ></div>
+                                <p class="small text-muted mt-2 mb-0">
+                                    Masukkan token dari kasir (6 karakter huruf
+                                    kapital / angka), lalu klik
+                                    <strong>Ambil Foto</strong>.
+                                </p>
+                            </div>
+
+                            <!-- STEP 1: Pilih Foto -->
+                            <div class="step-panel" data-step="1">
+                                <div class="step-title mb-2">
+                                    Step 1 &amp; 2 – Pilih Foto
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    Foto berasal dari API
+                                    <code>camera/images</code>. Klik kartu untuk
+                                    memilih (bisa lebih dari satu).
+                                </p>
+                                <div id="imagesGrid" class="row g-2"></div>
+                                <p class="small text-muted mt-2">
+                                    Minimal 1 foto harus dipilih sebelum
+                                    melanjutkan ke langkah berikutnya.
+                                </p>
+                            </div>
+
+                            <!-- STEP 2: Filter -->
+                            <div class="step-panel" data-step="2">
+                                <div class="step-title mb-2">
+                                    Step 3 – Pilih Filter
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    Pilih filter yang akan diterapkan ke
+                                    <strong>semua foto</strong> di kolase.
+                                </p>
+                                <div
+                                    id="filterList"
+                                    class="d-flex flex-wrap gap-2"
+                                    style="max-height: 220px; overflow: auto"
+                                >
+                                    <!-- diisi lewat JS -->
+                                </div>
+                            </div>
+
+                            <!-- STEP 3: Layout -->
+                            <div class="step-panel" data-step="3">
+                                <div class="step-title mb-2">
+                                    Step 4 – Pilih Layout
+                                </div>
+                                <select
+                                    id="layoutSelect"
+                                    class="form-select form-select-sm"
+                                    style="max-width: 260px"
+                                >
+                                    <option value="2-grid">
+                                        2 Grid (1 x 2)
+                                    </option>
+                                    <option value="4-grid" selected>
+                                        4 Grid (2 x 2)
+                                    </option>
+                                    <option value="6-grid">
+                                        6 Grid (2 x 3)
+                                    </option>
+                                </select>
+                                <div class="small text-muted mt-1">
+                                    Jumlah foto yang dikomposisikan mengikuti
+                                    jumlah slot di layout (foto selebihnya
+                                    diabaikan).
+                                </div>
+                            </div>
+
+                            <!-- STEP 4: Background -->
+                            <div class="step-panel" data-step="4">
+                                <div class="step-title mb-2">
+                                    Step 5 – Background
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    Pilih warna background kolase (akan menjadi
+                                    warna dasar di area kosong).
+                                </p>
+                                <div
+                                    class="d-flex align-items-center gap-3 flex-wrap"
+                                >
+                                    <div
+                                        class="d-flex align-items-center gap-2"
+                                    >
+                                        <label class="form-label small mb-0"
+                                            >Warna:</label
+                                        >
+                                        <input
+                                            type="color"
+                                            id="bgColorInput"
+                                            class="form-control form-control-color p-0"
+                                            value="#ff0000"
+                                            title="Pilih warna background"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 5: Sticker -->
+                            <div class="step-panel" data-step="5">
+                                <div class="step-title mb-2">
+                                    Step 6 – Sticker
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    Klik sticker untuk menambahkannya ke canvas.
+                                    Sticker bisa didrag &amp; diresize sebanyak
+                                    yang diinginkan.
+                                </p>
+
+                                <div class="mb-2 d-flex gap-2">
+                                    <button
+                                        id="btnStickerNone"
+                                        type="button"
+                                        class="btn btn-outline-secondary btn-sm"
+                                    >
+                                        Hapus semua sticker
+                                    </button>
+                                </div>
+
+                                <div
+                                    id="stickerStatus"
+                                    class="small text-muted mb-1"
+                                ></div>
+
+                                <div
+                                    id="stickerList"
+                                    class="d-flex flex-wrap gap-2"
+                                    style="max-height: 220px; overflow: auto"
+                                ></div>
+                            </div>
+
+                            <!-- STEP 6: Generate -->
+                            <div class="step-panel" data-step="6">
+                                <div class="step-title mb-2">
+                                    Step 7 – Simpan Image
+                                </div>
+                                <p class="small text-muted mb-2">
+                                    Klik tombol di bawah untuk generate kolase
+                                    di server. Hasil akhir berupa file
+                                    <strong>JPG 4R (1800×1200)</strong>.
+                                </p>
+                                <button
+                                    id="btnGenerate"
+                                    class="btn btn-success btn-sm"
+                                >
+                                    Generate &amp; Download JPG
+                                </button>
+                                <span
+                                    id="generateStatus"
+                                    class="small text-muted ms-2"
+                                ></span>
+                            </div>
+
+                            <hr />
+
+                            <!-- WIZARD NAV BUTTONS -->
+                            <div class="d-flex justify-content-between mt-2">
+                                <button
+                                    id="btnPrevStep"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    disabled
+                                >
+                                    &laquo; Sebelumnya
+                                </button>
+                                <button
+                                    id="btnNextStep"
+                                    class="btn btn-primary btn-sm"
+                                >
+                                    Berikutnya &raquo;
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: preview & result -->
+                <div class="col-lg-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h6 class="mb-2">Preview Terpilih</h6>
+                            <p class="small text-muted">
+                                Preview di bawah hanya indikasi. Hasil akhir
+                                akan dibuat di server dengan resolusi 4R &amp;
+                                kompresi minim (JPG kualitas tinggi).
+                            </p>
+                            <div class="preview-wrapper" id="canvasPreview">
+                                <!-- layer foto -->
+                                <div
+                                    id="previewSelection"
+                                    style="
+                                        display: grid;
+                                        grid-template-columns: 1fr 1fr;
+                                        gap: 0.5rem;
+                                        width: 100%;
+                                        height: 100%;
+                                        background: #ff0000;
+                                    "
+                                ></div>
+                                <!-- layer sticker -->
+                                <div id="stickerLayer"></div>
+                            </div>
+
+                            <h6 class="mt-3">Hasil Terakhir</h6>
+                            <div id="resultBox" class="mt-2">
+                                <p class="small text-muted mb-1">
+                                    Setelah generate, link gambar akan muncul di
+                                    sini:
+                                </p>
+                                <div id="resultLink" class="small"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const tokenInput = document.getElementById("tokenInput");
+            const btnFetch = document.getElementById("btnFetch");
+            const tokenStatus = document.getElementById("tokenStatus");
+            const imagesGrid = document.getElementById("imagesGrid");
+            const previewSelection =
+                document.getElementById("previewSelection");
+            const canvasPreview = document.getElementById("canvasPreview");
+            const filterList = document.getElementById("filterList");
+            const layoutSelect = document.getElementById("layoutSelect");
+            const bgColorInput = document.getElementById("bgColorInput");
+            const btnGenerate = document.getElementById("btnGenerate");
+            const generateStatus = document.getElementById("generateStatus");
+            const resultLink = document.getElementById("resultLink");
+
+            const btnPrevStep = document.getElementById("btnPrevStep");
+            const btnNextStep = document.getElementById("btnNextStep");
+            const stepPanels = Array.from(
+                document.querySelectorAll(".step-panel")
+            );
+            const stepIndicatorItems = Array.from(
+                document.querySelectorAll("#stepIndicator .step-item")
+            );
+            const darkModeToggle = document.getElementById("darkModeToggle");
+            const globalLoader = document.getElementById("globalLoader");
+
+            const stickerListEl = document.getElementById("stickerList");
+            const stickerStatus = document.getElementById("stickerStatus");
+            const btnStickerNone = document.getElementById("btnStickerNone");
+            const stickerLayer = document.getElementById("stickerLayer");
+
+            let currentStep = 0;
+            let imagesData = [];
+            let selectedIds = new Set();
+            let selectedOrder = [];
+            let currentFilterKey = "none"; // string yang dikirim ke server
+
+            let stickersData = [];
+            let stickerInstances = [];
+            let stickerInstanceCounter = 0;
+
+            function showLoader() {
+                globalLoader.style.display = "flex";
+            }
+            function hideLoader() {
+                globalLoader.style.display = "none";
+            }
+
+            // DARK MODE
+            darkModeToggle.addEventListener("click", () => {
+                document.body.classList.toggle("dark-mode");
+                darkModeToggle.textContent = document.body.classList.contains(
+                    "dark-mode"
+                )
+                    ? "☀️ Light mode"
+                    : "🌙 Dark mode";
+            });
+
+            // ===== WIZARD NAVIGATION =====
+            function showStep(index) {
+                if (index < 0 || index >= stepPanels.length) return;
+
+                stepPanels.forEach((panel, i) => {
+                    panel.classList.toggle("active", i === index);
+                });
+                currentStep = index;
+
+                btnPrevStep.disabled = currentStep === 0;
+                btnNextStep.style.display =
+                    currentStep === stepPanels.length - 1
+                        ? "none"
+                        : "inline-block";
+
+                stepIndicatorItems.forEach((item, i) => {
+                    item.classList.remove("active", "completed");
+                    if (i < currentStep) {
+                        item.classList.add("completed");
+                    } else if (i === currentStep) {
+                        item.classList.add("active");
+                    }
+                });
+            }
+
+            btnPrevStep.addEventListener("click", () => {
+                showStep(currentStep - 1);
+            });
+
+            btnNextStep.addEventListener("click", () => {
+                if (currentStep === 0) {
+                    if (!imagesData.length) {
+                        alert(
+                            "Silakan ambil foto dulu dengan memasukkan token dan klik 'Ambil Foto'."
+                        );
+                        return;
+                    }
+                }
+                if (currentStep === 1) {
+                    if (!selectedIds.size) {
+                        alert("Pilih minimal 1 foto untuk melanjutkan.");
+                        return;
+                    }
+                }
+                showStep(currentStep + 1);
+            });
+
+            // ===== FILTER DARI API =====
+            function getCssFilterFromKey(key) {
+                switch (key) {
+                    case "beauty":
+                        return "brightness(1.05) saturate(1.1)";
+                    case "api:grayscale":
+                        return "grayscale(100%)";
+                    case "api:dingin":
+                        return "hue-rotate(-15deg) saturate(1.05)";
+                    case "api:vintage":
+                        return "hue-rotate(10deg) saturate(.9) brightness(1.05)";
+                    case "api:malam":
+                        return "brightness(0.92) saturate(1.1)";
+                    case "api:hangat":
+                        return "hue-rotate(8deg) saturate(1.1)";
+                    case "api:cerah":
+                        return "brightness(1.12) saturate(1.05)";
+                    default:
+                        return "none";
+                }
+            }
+
+            function applyPreviewFilter() {
+                const cssFilter = getCssFilterFromKey(currentFilterKey);
+                previewSelection
+                    .querySelectorAll("img")
+                    .forEach((img) => (img.style.filter = cssFilter));
+            }
+
+            function updatePreviewBackground() {
+                previewSelection.style.background = bgColorInput.value;
+            }
+
+            function updatePreviewGrid() {
+                const layout = layoutSelect.value;
+                if (layout === "2-grid") {
+                    previewSelection.style.gridTemplateColumns = "1fr 1fr";
+                } else if (layout === "4-grid") {
+                    previewSelection.style.gridTemplateColumns = "1fr 1fr";
+                } else if (layout === "6-grid") {
+                    previewSelection.style.gridTemplateColumns = "1fr 1fr 1fr";
+                }
+            }
+
+            bgColorInput.addEventListener("input", () => {
+                updatePreviewBackground();
+            });
+
+            layoutSelect.addEventListener("change", () => {
+                updatePreviewGrid();
+            });
+
+            async function loadFilters() {
+                filterList.innerHTML = "";
+                try {
+                    const res = await fetch("/api/filters");
+                    const json = await res.json();
+                    if (!json.result) {
+                        const span = document.createElement("span");
+                        span.className = "text-danger small";
+                        span.textContent =
+                            json.message || "Gagal memuat filter.";
+                        filterList.appendChild(span);
+                        return;
+                    }
+
+                    const apiFilters = json.data || [];
+
+                    const tiles = [];
+
+                    // Tanpa filter
+                    tiles.push({
+                        key: "none",
+                        label: "Original",
+                        image: apiFilters[0]?.image || "",
+                    });
+
+                    // Tambah Beauty
+                    tiles.push({
+                        key: "beauty",
+                        label: "Beauty",
+                        image: apiFilters[0]?.image || "",
+                    });
+
+                    // Map filter API
+                    for (const f of apiFilters) {
+                        const nameLower = (f.name || "").trim().toLowerCase();
+                        const apiKey = `api:${nameLower}`;
+                        tiles.push({
+                            key: apiKey,
+                            label: f.name,
+                            image: f.image,
+                        });
+                    }
+
+                    tiles.forEach((f, idx) => {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "filter-pill btn p-1";
+                        btn.dataset.filterKey = f.key;
+
+                        const img = document.createElement("img");
+                        if (f.image) img.src = f.image;
+                        img.alt = f.label;
+
+                        const label = document.createElement("span");
+                        label.textContent = f.label;
+
+                        btn.appendChild(img);
+                        btn.appendChild(label);
+
+                        if (idx === 0) btn.classList.add("active");
+
+                        btn.addEventListener("click", () => {
+                            currentFilterKey = f.key;
+                            document
+                                .querySelectorAll(".filter-pill")
+                                .forEach((el) => el.classList.remove("active"));
+                            btn.classList.add("active");
+                            applyPreviewFilter();
+                        });
+
+                        filterList.appendChild(btn);
+                    });
+                } catch (e) {
+                    console.error(e);
+                    const span = document.createElement("span");
+                    span.className = "text-danger small";
+                    span.textContent = "Error load filter: " + e.message;
+                    filterList.appendChild(span);
+                }
+            }
+
+            // ===== STICKER: load dari server (proxy ke API) =====
+            async function loadStickers() {
+                stickerStatus.textContent = "Memuat sticker...";
+                stickerListEl.innerHTML = "";
+                try {
+                    const res = await fetch("/api/stickers");
+                    const json = await res.json();
+                    if (!json.result) {
+                        stickerStatus.textContent =
+                            json.message || "Gagal memuat sticker.";
+                        stickerStatus.classList.add("text-danger");
+                        return;
+                    }
+                    stickersData = json.data || [];
+                    if (!stickersData.length) {
+                        stickerStatus.textContent = "Belum ada sticker aktif.";
+                        return;
+                    }
+                    stickerStatus.textContent = `Sticker tersedia: ${stickersData.length} item. Klik untuk menambah ke canvas.`;
+                    renderStickerList();
+                } catch (e) {
+                    console.error(e);
+                    stickerStatus.textContent =
+                        "Error load sticker: " + e.message;
+                    stickerStatus.classList.add("text-danger");
+                }
+            }
+
+            function renderStickerList() {
+                stickerListEl.innerHTML = "";
+                stickersData.forEach((st) => {
+                    const item = document.createElement("div");
+                    item.className = "sticker-item";
+                    item.dataset.id = st.id;
+                    item.dataset.url = st.image;
+
+                    const img = document.createElement("img");
+                    img.src = st.image;
+                    img.alt = st.name;
+
+                    const label = document.createElement("span");
+                    label.textContent = st.name;
+
+                    item.appendChild(img);
+                    item.appendChild(label);
+
+                    item.addEventListener("click", () => {
+                        addStickerInstance(st.image);
+                    });
+
+                    stickerListEl.appendChild(item);
+                });
+            }
+
+            // Hapus semua instance sticker
+            btnStickerNone.addEventListener("click", () => {
+                stickerInstances = [];
+                stickerLayer.innerHTML = "";
+            });
+
+            // ===== Sticker instances (drag + resize, koordinat relative) =====
+            function updateStickerModelFromElement(el) {
+                const id = el.dataset.id;
+                const inst = stickerInstances.find((s) => s.id === id);
+                if (!inst) return;
+
+                const rect = el.getBoundingClientRect();
+                const canvasRect = canvasPreview.getBoundingClientRect();
+
+                const x = rect.left - canvasRect.left;
+                const y = rect.top - canvasRect.top;
+                const w = rect.width;
+                const h = rect.height;
+
+                inst.x = x / canvasRect.width;
+                inst.y = y / canvasRect.height;
+                inst.width = w / canvasRect.width;
+                inst.height = h / canvasRect.height;
+            }
+
+            function initStickerInteraction(el) {
+                const id = el.dataset.id;
+
+                interact(el).draggable({
+                    listeners: {
+                        move(event) {
+                            const target = event.target;
+                            const x =
+                                (parseFloat(target.getAttribute("data-x")) ||
+                                    0) + event.dx;
+                            const y =
+                                (parseFloat(target.getAttribute("data-y")) ||
+                                    0) + event.dy;
+
+                            target.style.transform = `translate(${x}px, ${y}px)`;
+                            target.setAttribute("data-x", x);
+                            target.setAttribute("data-y", y);
+
+                            updateStickerModelFromElement(target);
+                        },
+                    },
+                });
+
+                interact(el).resizable({
+                    edges: { bottom: true, right: true },
+                    listeners: {
+                        move(event) {
+                            const target = event.target;
+                            let x =
+                                parseFloat(target.getAttribute("data-x")) || 0;
+                            let y =
+                                parseFloat(target.getAttribute("data-y")) || 0;
+
+                            target.style.width = event.rect.width + "px";
+                            target.style.height = event.rect.height + "px";
+
+                            x += event.deltaRect.left;
+                            y += event.deltaRect.top;
+
+                            target.style.transform = `translate(${x}px, ${y}px)`;
+                            target.setAttribute("data-x", x);
+                            target.setAttribute("data-y", y);
+
+                            updateStickerModelFromElement(target);
+                        },
+                    },
+                });
+
+                const btnRemove = el.querySelector(".sticker-remove");
+                if (btnRemove) {
+                    btnRemove.addEventListener("click", () => {
+                        stickerInstances = stickerInstances.filter(
+                            (s) => s.id !== id
+                        );
+                        el.remove();
+                    });
+                }
+            }
+
+            function addStickerInstance(url) {
+                const id = "sticker-" + ++stickerInstanceCounter;
+
+                const canvasRect = canvasPreview.getBoundingClientRect();
+                const initialW = canvasRect.width * 0.25;
+                const initialH = initialW;
+                const x = (canvasRect.width - initialW) / 2;
+                const y = (canvasRect.height - initialH) / 2;
+
+                const wrapper = document.createElement("div");
+                wrapper.className = "sticker-instance";
+                wrapper.dataset.id = id;
+                wrapper.style.width = initialW + "px";
+                wrapper.style.height = initialH + "px";
+                wrapper.style.transform = `translate(${x}px, ${y}px)`;
+                wrapper.setAttribute("data-x", x);
+                wrapper.setAttribute("data-y", y);
+
+                wrapper.innerHTML = `
+          <img src="${url}" />
+          <div class="sticker-resize-handle"></div>
+          <div class="sticker-remove">&times;</div>
+        `;
+
+                stickerLayer.appendChild(wrapper);
+
+                const inst = {
+                    id,
+                    url,
+                    x: x / canvasRect.width,
+                    y: y / canvasRect.height,
+                    width: initialW / canvasRect.width,
+                    height: initialH / canvasRect.height,
+                    rotate: 0,
+                };
+                stickerInstances.push(inst);
+
+                initStickerInteraction(wrapper);
+            }
+
+            // ===== STEP 0–1: fetch images by token =====
+            btnFetch.addEventListener("click", async () => {
+                const token = tokenInput.value.trim().toUpperCase();
+
+                if (!/^[A-Z0-9]{6}$/.test(token)) {
+                    tokenStatus.textContent =
+                        "Token harus 6 karakter uppercase huruf/angka.";
+                    tokenStatus.classList.add("text-danger");
+                    return;
+                }
+
+                tokenStatus.textContent = "Mengambil data dari server...";
+                tokenStatus.classList.remove("text-danger", "text-success");
+
+                imagesGrid.innerHTML = "";
+                previewSelection.innerHTML = "";
+                selectedIds.clear();
+                selectedOrder = [];
+                imagesData = [];
+                resultLink.innerHTML = "";
+                generateStatus.textContent = "";
+                stickerInstances = [];
+                stickerLayer.innerHTML = "";
+
+                showLoader();
+                try {
+                    const res = await fetch("/api/fetch-images", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ token }),
+                    });
+                    const json = await res.json();
+
+                    if (!json.result) {
+                        tokenStatus.textContent =
+                            json.message || "Gagal mengambil gambar.";
+                        tokenStatus.classList.add("text-danger");
+                        return;
+                    }
+
+                    tokenStatus.textContent =
+                        "Berhasil mengambil " +
+                        (json.data?.length || 0) +
+                        " gambar.";
+                    tokenStatus.classList.add("text-success");
+
+                    imagesData = json.data || [];
+                    renderImagesGrid();
+
+                    if (imagesData.length > 0) {
+                        showStep(1);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    tokenStatus.textContent = "Error: " + e.message;
+                    tokenStatus.classList.add("text-danger");
+                } finally {
+                    hideLoader();
+                }
+            });
+
+            function renderImagesGrid() {
+                imagesGrid.innerHTML = "";
+                imagesData.forEach((item) => {
+                    const col = document.createElement("div");
+                    col.className = "col-6 col-md-3";
+                    const card = document.createElement("div");
+                    card.className = "thumb";
+                    card.dataset.id = item.id;
+
+                    const img = document.createElement("img");
+                    img.src = item.img_path;
+                    img.alt = item.file_original_name || "";
+
+                    const lbl = document.createElement("div");
+                    lbl.className =
+                        "p-1 small bg-dark bg-opacity-50 text-white position-absolute bottom-0 start-0 w-100";
+                    lbl.textContent = `ID#${item.id}`;
+
+                    card.appendChild(img);
+                    card.appendChild(lbl);
+                    col.appendChild(card);
+                    imagesGrid.appendChild(col);
+
+                    card.addEventListener("click", () => toggleSelect(item.id));
+                });
+            }
+
+            function toggleSelect(id) {
+                if (selectedIds.has(id)) {
+                    selectedIds.delete(id);
+                    selectedOrder = selectedOrder.filter((x) => x !== id);
+                } else {
+                    selectedIds.add(id);
+                    selectedOrder.push(id);
+                }
+                updateSelectionUI();
+            }
+
+            function updateSelectionUI() {
+                document.querySelectorAll(".thumb").forEach((el) => {
+                    const id = Number(el.dataset.id);
+                    if (selectedIds.has(id)) {
+                        el.classList.add("selected");
+                    } else {
+                        el.classList.remove("selected");
+                    }
+                });
+
+                previewSelection.innerHTML = "";
+                selectedOrder.forEach((id, idx) => {
+                    const imgData = imagesData.find((i) => i.id === id);
+                    if (!imgData) return;
+
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "thumb-preview";
+                    wrapper.dataset.index = idx;
+
+                    const im = document.createElement("img");
+                    im.src = imgData.img_path;
+
+                    wrapper.appendChild(im);
+                    previewSelection.appendChild(wrapper);
+
+                    wrapper.draggable = true;
+                    wrapper.addEventListener("dragstart", onDragStart);
+                    wrapper.addEventListener("dragover", onDragOver);
+                    wrapper.addEventListener("drop", onDrop);
+                });
+
+                applyPreviewFilter();
+                updatePreviewBackground();
+                updatePreviewGrid();
+            }
+
+            let dragSrcIndex = null;
+
+            function onDragStart(e) {
+                dragSrcIndex = Number(e.currentTarget.dataset.index);
+                e.dataTransfer.effectAllowed = "move";
+            }
+
+            function onDragOver(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+            }
+
+            function onDrop(e) {
+                e.preventDefault();
+                const targetIndex = Number(e.currentTarget.dataset.index);
+                if (dragSrcIndex === null || targetIndex === dragSrcIndex)
+                    return;
+
+                const newOrder = [...selectedOrder];
+                const [moved] = newOrder.splice(dragSrcIndex, 1);
+                newOrder.splice(targetIndex, 0, moved);
+                selectedOrder = newOrder;
+                updateSelectionUI();
+                dragSrcIndex = null;
+            }
+
+            // ===== GENERATE & DOWNLOAD =====
+            btnGenerate.addEventListener("click", async () => {
+                if (!selectedOrder.length) {
+                    alert("Pilih minimal 1 foto dulu.");
+                    showStep(1);
+                    return;
+                }
+
+                const imageUrls = selectedOrder
+                    .map((id) => {
+                        const imgData = imagesData.find((i) => i.id === id);
+                        return imgData ? imgData.img_path : null;
+                    })
+                    .filter(Boolean);
+
+                const payload = {
+                    images: imageUrls,
+                    filter: currentFilterKey,
+                    layout: layoutSelect.value,
+                    bgColor: bgColorInput.value,
+                    stickers: stickerInstances,
+                };
+
+                generateStatus.textContent = "Menggenerate di server...";
+                generateStatus.classList.remove("text-danger", "text-success");
+                resultLink.innerHTML = "";
+                btnGenerate.disabled = true;
+                showLoader();
+
+                try {
+                    const res = await fetch("/api/export-collage", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+                    const json = await res.json();
+
+                    if (!json.result) {
+                        generateStatus.textContent =
+                            json.message || "Gagal membuat kolase.";
+                        generateStatus.classList.add("text-danger");
+                        btnGenerate.disabled = false;
+                        return;
+                    }
+
+                    generateStatus.textContent = `Berhasil. Resolusi: ${json.width}×${json.height}`;
+                    generateStatus.classList.remove("text-danger");
+                    generateStatus.classList.add("text-success");
+
+                    const a = document.createElement("a");
+                    a.href = json.url;
+                    a.textContent = "Download hasil JPG 4R";
+                    a.target = "_blank";
+                    a.className = "link-primary";
+
+                    resultLink.innerHTML = "";
+                    resultLink.appendChild(a);
+                } catch (e) {
+                    console.error(e);
+                    generateStatus.textContent = "Error: " + e.message;
+                    generateStatus.classList.add("text-danger");
+                } finally {
+                    btnGenerate.disabled = false;
+                    hideLoader();
+                }
+            });
+
+            // init
+            showStep(0);
+            updatePreviewBackground();
+            updatePreviewGrid();
+            loadStickers();
+            loadFilters();
+        </script>
+    </body>
+</html>
